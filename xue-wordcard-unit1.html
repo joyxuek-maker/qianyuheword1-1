@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>日语单词全能学习中心</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --secondary: #10b981;
+      --accent: #f59e0b;
+      --background: #f8fafc;
+      --sidebar-width: 280px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--background); color: #1e293b; overflow-x: hidden; }
+
+    .app-container { display: flex; height: 100vh; width: 100vw; flex-direction: column; }
+
+    .mobile-header {
+      height: 60px; background: white; border-bottom: 1px solid #e2e8f0;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+      flex-shrink: 0; z-index: 50;
+    }
+    .menu-btn { background: none; border: none; color: var(--primary); cursor: pointer; padding: 8px; }
+
+    .sidebar {
+      position: fixed; left: 0; top: 0; height: 100vh; width: var(--sidebar-width);
+      background: white; z-index: 100; transform: translateX(-100%);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex; flex-direction: column; box-shadow: 20px 0 50px rgba(0,0,0,0.1);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 90;
+      display: none; opacity: 0; transition: opacity 0.3s;
+    }
+    .sidebar-overlay.open { display: block; opacity: 1; }
+
+    .sidebar-header { padding: 24px; border-bottom: 1px solid #f1f5f9; }
+    .sidebar-header h1 { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .course-list { flex: 1; overflow-y: auto; padding: 12px; }
+    .course-item {
+      padding: 14px 16px; margin-bottom: 8px; border-radius: 12px;
+      cursor: pointer; transition: all 0.2s; font-weight: 600; color: #64748b;
+      display: flex; align-items: center; gap: 12px; border: 1px solid transparent;
+    }
+    .course-item.active { background: #eef2ff; color: var(--primary); border-color: #e0e7ff; }
+    .all-unit-btn {
+      margin: 16px; padding: 16px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #f59e0b, #d97706); color: white;
+      font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+
+    .nav-tabs {
+      background: white; padding: 8px; border-bottom: 1px solid #e2e8f0;
+      display: flex; gap: 6px; flex-shrink: 0;
+    }
+    .tab-item {
+      flex: 1; padding: 12px 0; border-radius: 10px; font-size: 14px; font-weight: 700;
+      color: #94a3b8; cursor: pointer; border: none; background: #f8fafc;
+      transition: all 0.2s; text-align: center;
+    }
+    .tab-item.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2); }
+
+    .content-viewport { flex: 1; overflow-y: auto; padding: 20px 16px; position: relative; }
+    .section-page { display: none; width: 100%; max-width: 480px; margin: 0 auto; }
+    .section-page.active { display: block; animation: slideUp 0.3s ease-out; }
+
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card-box { perspective: 1000px; width: 100%; aspect-ratio: 4/3.2; margin-bottom: 24px; }
+    .card-inner {
+      width: 100%; height: 100%; position: relative; transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); cursor: pointer;
+    }
+    .card-inner.flipped { transform: rotateY(180deg); }
+    .face {
+      position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+      border-radius: 32px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; background: white;
+    }
+    .face-back { transform: rotateY(180deg); border-color: #d1fae5; }
+    .txt-word { font-size: clamp(36px, 12vw, 48px); font-weight: 800; color: #1e293b; margin-bottom: 4px; text-align: center; }
+    .txt-kana { font-size: 20px; color: var(--primary); font-weight: 600; margin-bottom: 20px; }
+    
+    .mini-speak-btn {
+      width: 36px; height: 36px; border-radius: 50%; background: #f1f5f9; border: none;
+      display: flex; align-items: center; justify-content: center; color: var(--primary);
+      cursor: pointer;
+    }
+    
+    .mark-group { display: flex; width: 100%; gap: 12px; margin-top: 24px; }
+    .btn-mark-lg {
+      flex: 1; padding: 18px 0; border-radius: 18px; font-size: 16px; font-weight: 800;
+      border: 2.5px solid #f1f5f9; cursor: pointer; transition: all 0.2s; background: white;
+    }
+    .btn-mark-lg.know { color: #059669; }
+    .btn-mark-lg.know.active { background: #10b981; color: white; border-color: #10b981; }
+    .btn-mark-lg.vague { color: #d97706; }
+    .btn-mark-lg.vague.active { background: #f59e0b; color: white; border-color: #f59e0b; }
+    
+    .nav-group { display: flex; gap: 16px; margin-top: 30px; }
+    .btn-step {
+      flex: 1; padding: 18px; border-radius: 18px; border: none; font-weight: 800;
+      background: white; color: var(--primary); border: 2px solid #e2e8f0; font-size: 16px; cursor: pointer;
+    }
+    .btn-step.next { background: var(--primary); color: white; border-color: var(--primary); }
+    
+    .q-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 20px; }
+    .q-opt { padding: 20px; border-radius: 18px; border: 2px solid #f1f5f9; font-weight: 700; font-size: 16px; text-align: center; transition: 0.2s; cursor: pointer; }
+    .q-opt.correct { background: #d1fae5; border-color: #10b981; color: #065f46; }
+    .q-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+
+    .tag-pos { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: #eef2ff; color: var(--primary); font-weight: 700; }
+    .lock-msg { color: #ef4444; font-size: 13px; font-weight: 800; text-align: center; margin-top: 12px; height: 20px; transition: 0.3s; opacity: 0; }
+
+    .filter-bar { display: flex; gap: 10px; margin-bottom: 16px; }
+    .pos-select { padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 14px; background: white; }
+
+    @media (min-width: 1024px) {
+      .app-container { flex-direction: row; }
+      .mobile-header { display: none; }
+      .sidebar { position: static; transform: translateX(0); box-shadow: none; border-right: 1px solid #e2e8f0; }
+      .sidebar-overlay { display: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="sidebar-overlay" id="overlay" onclick="toggleMenu()"></div>
+
+  <div class="app-container">
+    <header class="mobile-header">
+      <button class="menu-btn" onclick="toggleMenu()">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+      </button>
+      <div id="mTitle" style="font-weight: 800; font-size: 18px; color: #1e293b;">第1课 1-1</div>
+      <div style="width: 40px;"></div>
+    </header>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h1>🇯🇵 日语学习中心</h1>
+        <p style="font-size: 12px; color: #94a3b8; margin-top: 4px;">第一单元 1-4课 单词综合</p>
+      </div>
+      <nav class="course-list" id="courseList"></nav>
+      <button class="all-unit-btn" onclick="startQuiz('all')">
+        <span>🏆</span> 单元模拟大通关
+      </button>
+    </aside>
+
+    <main class="main-content">
+      <nav class="nav-tabs">
+        <button class="tab-item active" data-id="study" onclick="switchMode('study')">学习模式</button>
+        <button class="tab-item" data-id="quiz" onclick="switchMode('quiz')">本课考核</button>
+        <button class="tab-item" data-id="list" onclick="switchMode('list')">单词总表</button>
+      </nav>
+
+      <div class="content-viewport">
+        <section id="study" class="section-page active">
+          <div class="score-banner" style="margin-bottom: 12px; font-weight: 700; color: #64748b; display: flex; justify-content: space-between; align-items: center;">
+            <span id="studyProgressText">进度: 0 / 0</span>
+            <label style="font-size: 12px; display: flex; align-items: center; gap: 4px; cursor: pointer;">
+              <input type="checkbox" id="onlyVagueCheck" onchange="toggleVagueMode()"> 只看模糊
+            </label>
+          </div>
+          
+          <div class="card-box">
+            <div class="card-inner" id="mainCard" onclick="flipCard()">
+              <div class="face face-front">
+                <div class="txt-word" id="f-word">...</div>
+                <div class="txt-kana" id="f-kana">...</div>
+                <button class="mini-speak-btn" onclick="event.stopPropagation(); speakCurrentWord()">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M17.95 5.05a9 9 0 010 13.9M12 6L8 10H4v4h4l4 4V6z"/></svg>
+                </button>
+                <div class="mark-group" onclick="event.stopPropagation();">
+                  <button class="btn-mark-lg know" id="markKnow" onclick="markWord('know')">熟记</button>
+                  <button class="btn-mark-lg vague" id="markVague" onclick="markWord('vague')">模糊</button>
+                </div>
+                <div class="lock-msg" id="lockTip">请先标记"熟记"或"模糊"</div>
+              </div>
+              <div class="face face-back">
+                <span class="tag-pos" id="f-pos">pos</span>
+                <div style="font-size: 28px; font-weight: 800; color: #1e293b; margin: 10px 0; text-align: center;" id="f-mean">释义</div>
+                <div style="margin-top: 15px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px;">
+                  <p id="f-exJp" style="font-size: 14px; color: #475569;"></p>
+                  <p id="f-exCn" style="font-size: 12px; color: #94a3b8;"></p>
+                  <button class="mini-speak-btn" id="f-exSpeak" onclick="event.stopPropagation(); speakCurrentExample()">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M17.95 5.05a9 9 0 010 13.9M12 6L8 10H4v4h4l4 4V6z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-group">
+            <button class="btn-step" onclick="handleNav('prev')">上一个</button>
+            <button class="btn-step next" onclick="handleNav('next')">下一个</button>
+          </div>
+        </section>
+
+        <section id="quiz" class="section-page">
+          <div id="quizSetup" style="text-align: center; padding: 40px 0;">
+            <h2 style="margin-bottom: 12px;">本课词汇测验</h2>
+            <p style="color: #64748b; margin-bottom: 30px;">随机 10 题，考核汉字读音与释义。</p>
+            <button class="btn-step next" style="width: 100%;" onclick="startQuiz('current')">开始考核</button>
+          </div>
+
+          <div id="quizArea" style="display: none;">
+            <div class="score-banner" style="display:flex;justify-content:space-between;font-weight:700;color:#64748b;margin-bottom:12px;">
+              <span id="quizStepText">题目 1 / 10</span>
+              <span id="quizScoreText">得分: 0</span>
+            </div>
+            <div class="progress-track" style="height: 6px; background: #e2e8f0; border-radius: 3px; margin-bottom: 24px; overflow: hidden;">
+              <div class="progress-fill" id="quizProgress" style="height: 100%; background: var(--secondary); width: 0%;"></div>
+            </div>
+            <div id="quizBody"></div>
+            <div id="quizFeedback" style="height: 24px; margin-top: 20px; text-align: center; font-weight: 800;"></div>
+            <button class="btn-step next" id="quizNextBtn" style="width: 100%; margin-top: 24px; display: none;" onclick="processQuizNext()">下一题</button>
+          </div>
+
+          <div id="quizResult" style="display: none; text-align: center; padding: 40px 0;">
+            <div id="resultScore" style="font-size: 64px; color: var(--secondary); font-weight: 800;">0/10</div>
+            <p id="resultComment" style="margin: 16px 0 32px; color: #64748b;"></p>
+            <button class="btn-step next" style="width: 100%;" onclick="resetQuiz()">返回</button>
+          </div>
+        </section>
+
+        <section id="list" class="section-page">
+          <div class="filter-bar">
+            <input type="text" id="searchInput" placeholder="搜索..." class="pos-select" style="flex: 1;" oninput="renderWordList()">
+            <select id="posFilter" class="pos-select" onchange="renderWordList()"></select>
+          </div>
+          <div class="word-table" id="wordTableContent"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const COURSE_DATA = {
+      '1-1': { title: '第1课', words: `わたし	わたし⓪	我	［代］	わたしは留学生です。	我是留学生。
+留学生	りゅうがくせい③④	留学生	［名］	わたしは留学生です。	我是留学生。
+王	おう①	王（姓氏）	［名（専）］	王さんは中国人です。	小王是中国人。
+〜さん	さん	……先生/女士（尊称）	［接尾］	田中さんは先生です。	田中先生是老师。
+中国人	ちゅうごくじん④	中国人	［名］	わたしは中国人です。	我是中国人。
+佐藤	さとう①	佐藤（姓氏）	［名（専）］	佐藤さんは先生です。	佐藤老师是老师。
+先生	せんせい③	老师	［名］	あの方は先生です。	那位是老师。
+李	り①	李（姓氏）	［名（専）］	李さんは学生です。	小李是学生。
+大学生	だいがくせい③④	大学生	［名］	わたしは大学生です。	我是大学生。
+はい	はい①	是，是的	［嘆］	はい、そうです。	是的，是这样。
+いいえ	いいえ③	不，不是	［嘆］	いいえ、違います。	不，不是。
+違います	ちがいます④	不是	［自動1］	わたしは学生じゃありません。	我不是学生。
+ダニエル	だにえる①	丹尼尔（人名）	［名（専）］	ダニエルさんは留学生です。	丹尼尔是留学生。
+木村	きむら①	木村（姓氏）	［名（専）］	木村さんは先生です。	木村老师是老师。
+鈴木	すずき①	铃木（姓氏）	［名（専）］	鈴木さんは学生です。	铃木是学生。
+先輩	せんぱい⓪	前辈，学长	［名］	この方は先輩です。	这位是学长。
+小野	おの①	小野（姓氏）	［名（専）］	小野さんは社員です。	小野是公司员工。
+友だち	ともだち⓪	朋友	［名］	彼は友だちです。	他是朋友。
+こんにちは	こんにちは⑤	你好	［挨拶］	こんにちは、お元気ですか。	你好，你还好吗？
+王小華	おうしょうか③	王小华（人名）	［名（専）］	王小華さんは留学生です。	王小华是留学生。
+あっ	あっ①	啊，呀（吃惊、感叹）	［嘆］	あっ、そうですか。	啊，是这样吗。
+こちら	こちら⓪	这，这位；这里	［代］	こちらは私の友だちです。	这位是我的朋友。
+金	きむ①	金（姓氏）	［名（専）］	金さんは韓国人です。	小金是韩国人。
+ルームメート	るーむめーと⓪	室友	［名］	こちらはルームメートです。	这位是我的室友。
+はじめまして	はじめまして	初次见面	［挨拶］	はじめまして、どうぞよろしく。	初次见面，请多关照。
+どうぞ	どうぞ①	请	［副］	どうぞお入りください。	请进。
+よろしくお願いします	よろしくおねがいします	请多关照，请多指教	［挨拶］	よろしくお願いします。	请多关照。
+キム・ソナ	きむ・そな	金萱儿（人名）	［名（専）］	キム・ソナさんは留学生です。	金萱儿是留学生。
+こちらこそ	こちらこそ	哪里哪里，彼此彼此	［挨拶］	こちらこそよろしくお願いします。	我才要请您多关照。
+あ	あ①	啊	［嘆］	あ、そうですか。	啊，是这样吗。
+韓国人	かんこくじん④	韩国人	［名］	彼女は韓国人です。	她是韩国人。
+僕	ぼく①	我（男性用）	［代］	僕は学生です。	我是学生。
+イギリス人	いぎりすじん④	英国人	［名］	彼はイギリス人です。	他是英国人。
+交換留学生	こうかんりゅうがくせい⑤⑦⑧	交换留学生	［名］	わたしは交換留学生です。	我是交换留学生。
+日本人	にほんじん④	日本人	［名］	彼女は日本人です。	她是日本人。
+学生	がくせい⓪	学生	［名］	わたしは学生です。	我是学生。
+新入生	しんにゅうせい③	新生	［名］	わたしは新入生です。	我是新生。
+本	ほん①	书，书籍	［名］	これは本です。	这是书。
+日本語	にほんご⓪	日语	［名］	日本語を勉強しています。	我在学日语。
+辞書	じしょ①	字典，词典	［名］	辞書を買いました。	买了字典。
+商社	しょうしゃ①	商社，贸易公司	［名］	父は商社に勤めています。	父亲在商社工作。
+社員	しゃいん⓪	员工	［名］	わたしは社員です。	我是公司员工。
+田中	たなか⓪	田中（姓氏）	［名（専）］	田中さんは学生です。	田中先生是学生。
+会社員	かいしゃいん③	公司职员	［名］	わたしは会社員です。	我是公司职员。
+アメリカ人	あめりかじん④	美国人	［名］	彼はアメリカ人です。	他是美国人。
+スポーツ	すぽーつ②	运动；体育项目	［名］	スポーツが好きです。	我喜欢运动。
+選手	せんしゅ①	选手；运动员	［名］	彼はサッカー選手です。	他是足球运动员。
+新入社員	しんにゅうしゃいん⑤	新员工	［名］	わたしは新入社員です。	我是新员工。
+ジョン	じょん①	约翰（人名）	［名（専）］	ジョンさんはアメリカ人です。	约翰是美国人。
+マリア	まりあ①	玛利亚（人名）	［名（専）］	マリアさんは学生です。	玛利亚是学生。
+林	はやし⓪	林（姓氏）	［名（専）］	林さんは先生です。	林老师是老师。
+クラスメート	くらすめーと④	同班同学	［名］	彼はクラスメートです。	他是同班同学。
+上司	じょうし①	上司，上级	［名］	こちらは私の上司です。	这位是我的上司。
+大学	だいがく⓪	大学	［名］	わたしは大学に行きます。	我去大学。` },
+      '1-2': { title: '第2课', words: `これ	これ⓪	这个	［代］	これは本です。	这是书。
+家族	かぞく①	家族，家庭；家属	［名］	家族は3人です。	家人有3口。
+写真	しゃしん⓪	照片	［名］	写真を撮りました。	拍了照片。
+それ	それ⓪	那个	［代］	それはペンです。	那是笔。
+あれ	あれ⓪	那个	［代］	あれは山です。	那是山。
+どれ	どれ①	哪个	［代］	どれが好きですか。	你喜欢哪个？
+この	この⓪	这个	［連体］	この花はきれいです。	这朵花很漂亮。
+その	その⓪	那个	［連体］	その車は新しいです。	那辆车是新的。
+あの	あの⓪	那个	［連体］	あの人は先生です。	那个人是老师。
+どの	どの①	哪个	［連体］	どの本がいいですか。	哪本书好？
+誰	だれ①	谁	［代］	あの人は誰ですか。	那个人是谁？
+何	なん①	什么	［代］	これは何ですか。	这是什么？
+建物	たてもの②③	建筑物	［名］	あれは古い建物です。	那是古老的建筑物。
+図書館	としょかん②	图书馆	［名］	図書館に行きます。	去图书馆。
+かばん	かばん⓪	包	［名］	かばんを買いました。	买了包。
+辞書	じしょ①	字典，词典	［名］	辞書を使います。	用字典。
+英語	えいご⓪	英语	［名］	英語を勉強します。	学英语。
+昨日	きのう②	昨天	［名］	昨日は晴れでした。	昨天是晴天。
+金曜日	きんようび③	星期五	［名］	金曜日は休みです。	星期五休息。
+今日	きょう①	今天	［名］	今日は寒いです。	今天好冷。
+土曜日	どようび②	星期六	［名］	土曜日は何をしますか。	星期六做什么？
+休み	やすみ③	休息；假日；缺席	［名］	明日は休みです。	明天休息。
+母	はは①	妈妈	［名］	母は優しいです。	妈妈很温柔。
+今	いま①	现在	［名］	今は3時です。	现在3点。
+主婦	しゅふ①	家庭主妇	［名］	母は主婦です。	妈妈是家庭主妇。
+部屋	へや②	房间	［名］	部屋がきれいです。	房间很干净。
+かぎ	かぎ②	钥匙	［名］	かぎをなくしました。	把钥匙弄丢了。
+どうも	どうも①	很，非常，实在是	［副］	どうもありがとう。	非常感谢。
+すみません	すみません	对不起	［挨拶］	すみません、トイレはどこですか。	不好意思，厕所在哪里？
+帽子	ぼうし⓪	帽子	［名］	帽子をかぶりました。	戴了帽子。
+ありがとうございます	ありがとうございます	谢谢	［挨拶］	ありがとうございます。	谢谢。
+どういたしまして	どういたしまして	不用谢	［挨拶］	どういたしまして。	不用谢。
+アルバム	あるばむ①	相册	［名］	アルバムを見ました。	看了相册。
+〜人	にん	……人（表示人数）	［助数］	学生は10人います。	有10个学生。
+父	ちち②①	爸爸	［名］	父は会社員です。	爸爸是公司职员。
+公務員	こうむいん③	公务员	［名］	兄は公務員です。	哥哥是公务员。
+看護婦	かんごふ③	护士	［名］	看護婦が来ました。	护士来了。
+何人	なんにん①	几个人	［名］	何人いますか。	有几个人？
+姉	あね⓪	姐姐	［名］	姉は学生です。	姐姐是学生。
+弟	おとうと④	弟弟	［名］	弟は小さいです。	弟弟还小。
+お父さん	おとうさん②	爸爸，父亲	［名］	お父さんは元気ですか。	爸爸身体好吗？
+仕事	しごと⓪	工作	［名］	仕事は大変です。	工作很辛苦。
+医者	いしゃ⓪	医生	［名］	医者になりたいです。	想成为医生。
+お母さん	おかあさん②	妈妈，母亲	［名］	お母さんに電話しました。	给妈妈打了电话。
+小学校	しょうがっこう③	小学	［名］	小学校に行きます。	去小学。
+人	ひと⓪	人	［名］	人がたくさんいます。	有很多人。
+教科書	きょうかしょ③	教科书	［名］	教科書を読みました。	读了教科书。
+日本	にほん②	日本	［名（専）］	日本に行きたいです。	想去日本。
+昔話	むかしばなし④	故事，传说；往事	［名］	昔話を聴きました。	听了故事。
+月曜日	げつようび③	星期一	［名］	月曜日は忙しいです。	星期一很忙。
+明日	あした③	明天	［名］	明日は雨ですか。	明天会下雨吗？
+木曜日	もくようび③	星期四	［名］	木曜日はテストです。	星期四有考试。
+日曜日	にちようび③	星期日	［名］	日曜日は楽しいです。	星期日很快乐。
+おととい	おととい③	前天	［名］	おとといは暑かったです。	前天很热。
+昔	むかし⓪	过去，从前	［名］	昔は学校がありました。	从前有学校。
+食堂	しょくどう⓪	食堂	［名］	食堂で食べます。	在食堂吃。
+傘	かさ①	伞	［名］	傘を持ちました。	带了伞。
+眼鏡	めがね①	眼镜	［名］	眼鏡がありません。	没有眼镜。
+靴	くつ②	鞋子	［名］	靴を履きました。	穿了鞋。
+火曜日	かようび②	星期二	［名］	火曜日は何時からですか。	星期二几点开始？
+水曜日	すいようび③	星期三	［名］	水曜日は会議です。	星期三有会议。
+雑誌	ざっし⓪	杂志	［名］	雑誌を買いました。	买了杂志。
+漫画	まんが⓪	漫画	［名］	漫画が読みたいです。	想看漫画。
+小説	しょうせつ⓪	小说	［名］	小説を読みます。	看小说。
+歴史	れきし⓪	历史	［名］	歴史が好きです。	喜欢历史。` },
+      '1-3': { title: '第3课', words: `自習室	じしゅうしつ④②	自习室	［名］	自習室で勉強します。	在自习室学习。
+〜階	かい	……层（建筑物）	［助数］	私の部屋は3階です。	我的房间在3楼。
+あります	あります③	有，在（无意志事物）	［自動1］	机の上に本があります。	桌子上面有书。
+ここ	ここ⓪	这里	［代］	ここは学校です。	这里是学校。
+そこ	そこ⓪	那里	［代］	そこは図書館です。	那里是图书馆。
+あそこ	あそこ⓪	那里	［代］	あそこは公園です。	那里是公园。
+どこ	どこ①	哪里	［代］	トイレはどこですか。	厕所在哪里？
+います	います②	有，在（有意志的人或物）	［自動2］	教室に学生がいます。	教室里有学生。
+など	など①	等，等等	［助］	本やノートなどがあります。	有书和笔记本等。
+から	から①	从，由，自；因为	［助］	学校から家まで歩きます。	从学校走回家。
+まで	まで①	到，至	［助］	駅まで歩いて10分です。	到车站走路10分钟。
+郵便局	ゆうびんきょく③	邮局	［名］	郵便局はあそこです。	邮局在那里。
+食堂	しょくどう⓪	食堂；餐厅，饭馆	［名］	食堂で食べます。	在食堂吃。
+隣	となり⓪	旁边；隔壁	［名］	私の隣に田中さんがいます。	我旁边坐着田中先生。
+デパート	でぱーと②	百货商店	［名］	デパートで買い物をしました。	在百货商店买了东西。
+駅	えき①	车站	［名］	駅で友達に会いました。	在车站遇到了朋友。
+東口	ひがしぐち③④	东面出口	［名］	東口で待ちましょう。	在东出口等吧。
+猫	ねこ①	猫	［名］	猫が好きです。	我喜欢猫。
+ベッド	べっど①	床	［名］	ベッドで寝ます。	在床上睡觉。
+下	した⓪	下面，下方	［名］	机の下に猫がいます。	桌子下面有猫。
+冷蔵庫	れいぞうこ③	电冰箱	［名］	冷蔵庫にビールがあります。	冰箱里有啤酒。
+ビール	びーる①	啤酒	［名］	ビールを飲みました。	喝了啤酒。
+庭	にわ⓪	院子，庭院	［名］	庭に花が咲いています。	院子里花开着。
+犬	いぬ②	狗	［名］	犬を飼っています。	养了狗。
+机	つくえ⓪	桌子，书桌	［名］	机の上に本があります。	桌子上面有书。
+上	うえ⓪	上面；（程度等）高	［名］	壁の上に時計があります。	墙壁上面有钟。
+教科書	きょうかしょ③	教科书	［名］	教科書を読みました。	读了教科书。
+ノート	のーと①	笔记本，备忘录	［名］	ノートに書きました。	写在了笔记本上。
+銀行	ぎんこう⓪	银行	［名］	銀行に行きます。	去银行。
+〜時	じ	……点（时间单位）	［助数］	今は3時です。	现在是3点。
+どうぞ、こちらへ	どうぞ、こちらへ	这边请	［挨拶］	どうぞ、こちらへお入りください。	这边请进。
+共同	きょうどう⓪	公共，一起	［名・自］	この本は共同で買いました。	这本书是一起买的。
+キッチン	きっちん①	厨房	［名］	キッチンで料理をします。	在厨房做饭。
+電子レンジ	でんしれんじ④	微波炉	［名］	電子レンジで温めます。	用微波炉加热。
+トースター	とーすたー①	烤面包机	［名］	トースターでパンを焼きます。	用烤面包机烤面包。
+朝	あさ①	早上	［名］	朝は6時に起きます。	早上6点起床。
+夜	よる①	晚上	［名］	夜は勉強します。	晚上学习。
+椅子	いす⓪	椅子	［名］	椅子に座ります。	坐在椅子上。
+あのう	あのう⓪	请问，那个；啊，嗯	［嘆］	あのう、すみません。	请问，不好意思。
+洗濯室	せんたくしつ⑤	洗衣间	［名］	洗濯室は1階にあります。	洗衣间在一楼。
+洗濯機	せんたくき④③	洗衣机	［名］	洗濯機を使います。	用洗衣机。
+乾燥機	かんそうき③	烘干机	［名］	乾燥機で乾かします。	用烘干机烘干。
+また	また⓪	又，还，另外	［副］	また明日会いましょう。	明天见。
+入り口	いりぐち⓪	入口	［名］	入り口はあそこです。	入口在那里。
+所	ところ⓪	地方	［名］	いい所ですね。	真是个好地方。
+説明書	せつめいしょ⑤①	说明书	［名］	説明書を読みました。	读了说明书。
+それはいいですね	それはいいですね	那挺好的，那很不错	［挨拶］	それはいいですね、行きましょう。	那挺好的，去吧。
+近く	ちかく②①	附近	［名］	近くに公園があります。	附近有公园。
+午後	ごご①	下午	［名］	午後3時に会いましょう。	下午3点见吧。
+もう	もう①⓪	已经；快要；还，再	［副］	もう6時です。	已经6点了。
+コンビニ	こんびに①	便利店	［名］	コンビニで買い物をします。	在便利店买东西。
+ATM	えーてぃーえむ⑤	自动取款机	［名］	ATMでお金をおろします。	在ATM取钱。
+24時間営業	にじゅうよじかんえいぎょう	24小时营业	［名］	この店は24時間営業です。	这家店24小时营业。
+いつも	いつも①	经常，总是；平日	［副］	いつも7時に起きます。	总是7点起床。
+店員	てんいん⓪	店员	［名］	店員に聞きました。	问了店员。
+ああ	ああ①	啊（感叹、惊讶、高兴）	［嘆］	ああ、そうですか。	啊，是这样吗。
+よかった	よかった①	太好了	［形容］	よかった、間に合いました。	太好了，赶上了。
+体育館	たいいくかん④	体育馆	［名］	体育館でスポーツをします。	在体育馆做运动。
+研究室	けんきゅうしつ③	研究室	［名］	先生は研究室にいます。	老师在研究室里。
+テーブル	てーぶる⓪	桌子，餐桌	［名］	テーブルの上に花があります。	桌子上面有花。
+ケーキ	けーき①	蛋糕	［名］	ケーキを食べました。	吃了蛋糕。
+車	くるま⓪	车，汽车	［名］	父は車で会社に行きます。	爸爸开车去公司。
+中	なか①	里面；当中	［名］	箱の中に何がありますか。	盒子里面有什么？
+何	なに①	什么	［代］	箱の中に何がありますか。	盒子里面有什么？
+箱	はこ⓪	盒子，箱子	［名］	この箱は大きいです。	这个盒子很大。
+万年筆	まんねんひつ③	钢笔	［名］	万年筆で手紙を書きます。	用钢笔写信。
+博物館	はくぶつかん④	博物馆	［名］	博物館に行きました。	去了博物馆。
+美術館	びじゅつかん③	美术馆	［名］	美術館で絵を見ました。	在美术馆看了画。
+花	はな②	花	［名］	花がきれいです。	花很漂亮。
+果物	くだもの②	水果	［名］	果物を買いました。	买了水果。
+半	はん①	半，一半；半小时	［名］	今は7時半です。	现在7点半。
+前	まえ①	前面	［名］	駅の前に銀行があります。	车站前面有银行。
+後ろ	うしろ⓪	后面，背后	［名］	私の後ろに誰がいますか。	我后面有谁？
+映画館	えいがかん③	电影院	［名］	映画館で映画を見ました。	在电影院看了电影。
+午前	ごぜん①	上午	［名］	午前中に宿題を終わらせます。	上午把作业做完。` },
+      '1-4': { title: '第4课', words: `ギョーザ	ぎょうざ①	饺子，煎饺	［名］	ギョーザを食べました。	吃了饺子。
+〜個	こ	……个	［助数］	ギョーザを10個食べました。	吃了10个饺子。
+〜円	えん	……日元	［助数］	これは100円です。	这个100日元。
+しか	しか①	只有	［助］	これしかありません。	只有这个了。
+〜本	ほん	……条，……支，……根	［助数］	ペンを2本買いました。	买了2支笔。
+教室	きょうしつ⓪	教室	［名］	教室に学生がいます。	教室里有学生。
+学生	がくせい⓪	学生	［名］	私は学生です。	我是学生。
+箱	はこ⓪	盒子，箱子	［名］	箱の中に何がありますか。	盒子里面有什么？
+中	なか①	里面；当中	［名］	箱の中に本があります。	盒子里面有书。
+何	なに①	什么	［代］	あれは何ですか。	那是什么？
+パソコン	ぱそこん⓪	电脑	［名］	パソコンを買いました。	买了电脑。
+〜台	だい	……台	［助数］	パソコンを2台持っています。	有2台电脑。
+彼女	かのじょ①	她；女朋友	［名］	彼女は学生です。	她是学生。
+家	いえ②	家；房子	［名］	私の家はここです。	我的家在这里。
+〜匹	ひき	……只，……头，……条	［助数］	猫を2匹飼っています。	养了2只猫。
+飲み物	のみもの③②	饮料	［名］	何か飲み物をください。	请给我一些饮料。
+バナナ	ばなな①	香蕉	［名］	バナナを食べます。	我吃香蕉。
+りんご	りんご⓪	苹果	［名］	りんごを3個買いました。	买了3个苹果。
+いらっしゃいます	いらっしゃいます	欢迎光临；在；来；去	［敬語］	いらっしゃいませ。	欢迎光临。
+何名	なんめい①	几个人，几位	［名］	何名様ですか。	请问几位？
+〜様	さま	……先生/女士（尊称）	［接尾］	お客様、こちらへどうぞ。	客人，请这边走。
+お客さん	おきゃくさん⓪	客人	［名］	お客さんが来ました。	客人来了。
+テーブル	てーぶる⓪	桌子，餐桌	［名］	テーブルの上に花があります。	桌子上面有花。
+奥	おく①	里面，深处	［名］	奥に座っています。	坐在里面。
+メニュー	めにゅー①	菜单	［名］	メニューを見せてください。	请给我看一下菜单。
+店	みせ②	店；商店	［名］	この店は大きいです。	这家店很大。
+定食	ていしょく⓪	套餐	［名］	定食を注文しました。	点了套餐。
+セット	せっと①	套餐	［名］	ハンバーガーのセットをください。	请给我汉堡套餐。
+種類	しゅるい①	种类	［名］	いろいろな種類があります。	有各种各样的种类。
+親子丼	おやこどん⓪	鸡肉鸡蛋盖浇饭	［名］	親子丼を食べました。	吃了鸡肉鸡蛋盖饭。
+牛丼	ぎゅうどん⓪	牛肉盖浇饭	［名］	牛丼が好きです。	我喜欢牛肉盖饭。
+キムチ	きむち①	泡菜	［名］	キムチは辛いです。	泡菜很辣。
+いいですね	いいですね	不错啊，很好呢	［挨拶］	いいですね、それにしましょう。	不错啊，就选那个吧。
+でも	でも①	但是，可是，不过	［接続］	高いです。でも、美味しいです。	很贵。但是很好吃。
+そうですね	そうですね	是啊，是这样呢	［挨拶］	そうですね、私もそう思います。	是啊，我也这么觉得。
+かしこまりました	かしこまりました⑥	我知道了（敬语）	［挨拶］	かしこまりました。すぐに準備します。	好的，我马上准备。
+全部	ぜんぶ①	全部	［名・副］	全部でいくらですか。	一共多少钱？
+いくら	いくら①	多少（价格）	［名・副］	これはいくらですか。	这个多少钱？
+卵	たまご②⓪	鸡蛋	［名］	卵を3個買いました。	买了3个鸡蛋。
+本棚	ほんだな①	书架	［名］	本棚に本がたくさんあります。	书架上有好多书。
+〜冊	さつ	……本，……册	［助数］	本を3冊読みました。	读了3本书。
+駐車場	ちゅうしゃじょう⓪	停车场	［名］	駐車場はあそこです。	停车场在那里。
+コーヒー	こーひー③	咖啡	［名］	コーヒーを飲みます。	我喝咖啡。
+電話	でんわ⓪	电话；打电话	［名］	電話番号を教えてください。	请告诉我电话号码。
+紙	かみ②	纸	［名］	紙を1枚ください。	请给我一张纸。
+〜枚	まい	……片，……张，……件	［助数］	写真を3枚撮りました。	拍了3张照片。
+池	いけ②	水池	［名］	池に魚がいます。	水池里有鱼。
+魚	さかな⓪	鱼	［名］	魚を食べます。	我吃鱼。
+職員	しょくいん②	工作人员	［名］	職員は親切です。	工作人员很亲切。
+〜杯	はい	……杯，……碗	［助数］	コーヒーを2杯飲みました。	喝了2杯咖啡。
+観客	かんきゃく⓪	观众	［名］	観客がたくさんいます。	有很多观众。
+牧場	ぼくじょう⓪	牧场	［名］	牧場で牛を見ました。	在牧场看到了牛。
+牛	うし⓪	牛	［名］	牧場に牛がいます。	牧场有牛。
+〜頭	とう	……头（大型动物）	［助数］	牛を3頭見ました。	看到了3头牛。
+クラス	くらす①	班级	［名］	私たちは同じクラスです。	我们在同一个班级。
+テレビ	てれび①	电视	［名］	テレビを見ます。	我看电视。
+布団	ふとん⓪	被子	［名］	布団を干しました。	把被子晾了。` }
+    };
+
+    const TONE_REGEX = /[0-9\u2460-\u2469]/g;
+    let currentCourseId = '1-1';
+    let currentMode = 'study';
+    let currentWordList = [];
+    let filteredStudyList = [];
+    let currentStudyIndex = 0;
+    let vagueMode = false;
+    let wordStatus = JSON.parse(localStorage.getItem('jp_word_status') || '{}');
+    let quizPool = [];
+    let currentQuizIndex = 0;
+    let quizScore = 0;
+    let quizQuestions = [];
+    let currentQuizItem = null;
+
+    // ============================================================
+    // 优化后的发音函数（纯浏览器，优先选最流畅的语音）
+    // ============================================================
+    function speak(text) {
+      if (!text || text.trim() === '') return;
+      
+      // 取消之前的语音
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'ja-JP';
+      utterance.rate = 0.85;
+      utterance.pitch = 1.0;
+      utterance.volume = 1.0;
+
+      // 获取可用语音
+      const voices = window.speechSynthesis.getVoices();
+      
+      // 按优先级选择最自然的日语语音（Edge 浏览器效果最好）
+      const priorityList = [
+        'Microsoft 日本語',      // Edge 浏览器 - 非常自然
+        'Google 日本語',         // Chrome 浏览器 - 较自然
+        'Kyoko',                // iOS/macOS 女声
+        'Otoya',                // iOS/macOS 男声
+        'Yuna',                 // 其他
+        'Samantha',             // iOS 系统
+      ];
+      
+      let selectedVoice = null;
+      for (let name of priorityList) {
+        selectedVoice = voices.find(v => v.name.includes(name) && v.lang.startsWith('ja'));
+        if (selectedVoice) break;
+      }
+      
+      // 如果都没找到，选任意日语语音
+      if (!selectedVoice) {
+        selectedVoice = voices.find(v => v.lang.startsWith('ja'));
+      }
+      
+      if (selectedVoice) {
+        utterance.voice = selectedVoice;
+        console.log('使用语音:', selectedVoice.name);
+      } else {
+        console.log('未找到日语语音，使用系统默认');
+      }
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // 处理语音列表延迟加载（移动端需要）
+    function initSpeech() {
+      if (window.speechSynthesis) {
+        // 先尝试获取一次
+        let voices = window.speechSynthesis.getVoices();
+        if (voices.length > 0) {
+          console.log('语音已加载:', voices.length);
+        } else {
+          // 等待加载完成
+          window.speechSynthesis.onvoiceschanged = function() {
+            voices = window.speechSynthesis.getVoices();
+            console.log('语音加载完成:', voices.length);
+            window.speechSynthesis.onvoiceschanged = null;
+          };
+          // 兜底：2秒后如果还没加载完，强制刷新
+          setTimeout(() => {
+            if (window.speechSynthesis.onvoiceschanged) {
+              window.speechSynthesis.onvoiceschanged = null;
+              console.log('语音加载超时，使用默认');
+            }
+          }, 2000);
+        }
+      }
+    }
+
+    // ============================================================
+    // 应用逻辑函数
+    // ============================================================
+    function toggleMenu() {
+      const sb = document.getElementById('sidebar');
+      const ov = document.getElementById('overlay');
+      const isOpen = sb.classList.toggle('open');
+      ov.classList.toggle('open', isOpen);
+    }
+
+    function init() {
+      loadCourse('1-1');
+      initSpeech();
+    }
+
+    function renderCourseSidebar() {
+      const list = document.getElementById('courseList');
+      list.innerHTML = '';
+      Object.keys(COURSE_DATA).forEach(id => {
+        const item = document.createElement('div');
+        item.className = `course-item ${id === currentCourseId ? 'active' : ''}`;
+        item.innerHTML = `<span>📖</span> ${COURSE_DATA[id].title}`;
+        item.onclick = () => loadCourse(id);
+        list.appendChild(item);
+      });
+    }
+
+    function renderPosFilter() {
+      const posSet = new Set(['all']);
+      currentWordList.forEach(w => { if(w.pos) posSet.add(w.pos); });
+      const select = document.getElementById('posFilter');
+      select.innerHTML = '';
+      Array.from(posSet).forEach(pos => {
+        const opt = document.createElement('option');
+        opt.value = pos;
+        opt.textContent = pos === 'all' ? '所有词性' : pos;
+        select.appendChild(opt);
+      });
+    }
+
+    function loadCourse(id) {
+      currentCourseId = id;
+      const raw = COURSE_DATA[id].words.trim().split('\n');
+      currentWordList = raw.map((line, idx) => {
+        const p = line.split('\t');
+        return { id: id + '_' + idx, word: p[0], kana: p[1], mean: p[2], pos: p[3], exJp: p[4] || '', exCn: p[5] || '' };
+      });
+      currentStudyIndex = 0;
+      updateStudyList();
+      document.getElementById('mTitle').textContent = COURSE_DATA[id].title;
+      renderCourseSidebar();
+      renderPosFilter();
+      showStudyCard();
+      renderWordList();
+      resetQuiz();
+      if (window.innerWidth < 1024 && document.getElementById('sidebar').classList.contains('open')) toggleMenu();
+    }
+
+    function updateStudyList() {
+      if (vagueMode) {
+        filteredStudyList = currentWordList.filter(w => wordStatus[w.word] === 'vague');
+      } else {
+        filteredStudyList = [...currentWordList];
+      }
+      if (currentStudyIndex >= filteredStudyList.length) currentStudyIndex = 0;
+    }
+
+    function toggleVagueMode() {
+      vagueMode = document.getElementById('onlyVagueCheck').checked;
+      updateStudyList();
+      showStudyCard();
+    }
+
+    function markWord(status) {
+      const word = filteredStudyList[currentStudyIndex];
+      if (!word) return;
+      if (wordStatus[word.word] === status) delete wordStatus[word.word];
+      else wordStatus[word.word] = status;
+      localStorage.setItem('jp_word_status', JSON.stringify(wordStatus));
+      showStudyCard();
+      renderWordList();
+    }
+
+    function handleNav(dir) {
+      const word = filteredStudyList[currentStudyIndex];
+      if (word && !wordStatus[word.word]) {
+        const tip = document.getElementById('lockTip');
+        tip.style.opacity = '1';
+        setTimeout(() => tip.style.opacity = '0', 2000);
+        return;
+      }
+      if (dir === 'next' && currentStudyIndex < filteredStudyList.length - 1) { currentStudyIndex++; showStudyCard(); }
+      else if (dir === 'prev' && currentStudyIndex > 0) { currentStudyIndex--; showStudyCard(); }
+    }
+
+    function showStudyCard() {
+      const cardEl = document.getElementById('mainCard');
+      if (filteredStudyList.length === 0) {
+        document.getElementById('f-word').textContent = vagueMode ? "暂无模糊词" : "暂无内容";
+        document.getElementById('f-kana').textContent = "";
+        document.getElementById('f-mean').textContent = "";
+        document.getElementById('f-exJp').textContent = "";
+        document.getElementById('f-exCn').textContent = "";
+        document.getElementById('studyProgressText').textContent = "进度: 0 / 0";
+        return;
+      }
+      const word = filteredStudyList[currentStudyIndex];
+      document.getElementById('f-word').textContent = word.word;
+      document.getElementById('f-kana').textContent = word.kana;
+      document.getElementById('f-pos').textContent = word.pos;
+      document.getElementById('f-mean').textContent = word.mean;
+      document.getElementById('f-exJp').textContent = word.exJp;
+      document.getElementById('f-exCn').textContent = word.exCn;
+      const status = wordStatus[word.word];
+      document.getElementById('markKnow').className = 'btn-mark-lg know' + (status === 'know' ? ' active' : '');
+      document.getElementById('markVague').className = 'btn-mark-lg vague' + (status === 'vague' ? ' active' : '');
+      document.getElementById('f-exSpeak').style.visibility = word.exJp ? 'visible' : 'hidden';
+      document.getElementById('studyProgressText').textContent = `进度: ${currentStudyIndex + 1} / ${filteredStudyList.length}`;
+      cardEl.classList.remove('flipped');
+    }
+
+    function flipCard() { if (filteredStudyList.length > 0) document.getElementById('mainCard').classList.toggle('flipped'); }
+    function switchMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.section-page').forEach(s => s.classList.remove('active'));
+      document.getElementById(mode).classList.add('active');
+      document.querySelectorAll('.tab-item').forEach(b => b.classList.toggle('active', b.dataset.id === mode));
+    }
+
+    function startQuiz(scope) {
+      switchMode('quiz');
+      if (scope === 'current') { quizPool = [...currentWordList]; }
+      else {
+        quizPool = [];
+        Object.values(COURSE_DATA).forEach(c => {
+          const raw = c.words.trim().split('\n');
+          quizPool.push(...raw.map(l => { const p = l.split('\t'); return { word: p[0], kana: p[1], mean: p[2] }; }));
+        });
+        if (window.innerWidth < 1024) toggleMenu();
+      }
+      quizQuestions = [...quizPool].sort(() => Math.random() - 0.5).slice(0, 10);
+      currentQuizIndex = 0; quizScore = 0;
+      document.getElementById('quizSetup').style.display = 'none';
+      document.getElementById('quizArea').style.display = 'block';
+      document.getElementById('quizResult').style.display = 'none';
+      showQuizQuestion();
+    }
+
+    function showQuizQuestion() {
+      const q = quizQuestions[currentQuizIndex]; currentQuizItem = q;
+      const body = document.getElementById('quizBody');
+      document.getElementById('quizFeedback').textContent = '';
+      document.getElementById('quizNextBtn').style.display = 'none';
+      document.getElementById('quizStepText').textContent = `题目 ${currentQuizIndex + 1} / 10`;
+      document.getElementById('quizScoreText').textContent = `得分: ${quizScore}`;
+      document.getElementById('quizProgress').style.width = `${(currentQuizIndex / 10) * 100}%`;
+      const hasKanji = /[一-龠]/.test(q.word);
+      let type = 'mean'; if (hasKanji) type = Math.random() > 0.5 ? 'kana' : 'mean';
+      let qTxt = type === 'kana' ? `"${q.word}"的正解读音是？` : `"${q.word}"的含义是？`;
+      let correct = type === 'kana' ? q.kana.replace(TONE_REGEX, '') : q.mean;
+      let dists = quizPool.filter(w => w.word !== q.word).map(w => type === 'kana' ? w.kana.replace(TONE_REGEX, '') : w.mean).filter(v => v !== correct);
+      let opts = [correct, ...([...new Set(dists)].sort(() => Math.random() - 0.5).slice(0, 3))].sort(() => Math.random() - 0.5);
+      body.innerHTML = `<div style="font-size: 20px; font-weight: 800; text-align: center; margin-bottom: 24px;">${qTxt}</div><div class="q-grid">${opts.map(o => `<div class="q-opt" onclick="checkQA(this, '${o}', '${correct}')">${o}</div>`).join('')}</div>`;
+    }
+
+    function checkQA(el, sel, cor) {
+      if (document.getElementById('quizNextBtn').style.display === 'block') return;
+      const opts = document.querySelectorAll('.q-opt');
+      if (sel === cor) { el.classList.add('correct'); quizScore++; document.getElementById('quizFeedback').textContent = "🎉 正确！"; document.getElementById('quizFeedback').style.color = "var(--secondary)"; }
+      else { el.classList.add('wrong'); opts.forEach(it => { if(it.textContent === cor) it.classList.add('correct'); }); document.getElementById('quizFeedback').textContent = "❌ 正确答案是：" + cor; document.getElementById('quizFeedback').style.color = "#ef4444"; }
+      document.getElementById('quizNextBtn').style.display = 'block';
+    }
+
+    function processQuizNext() { currentQuizIndex++; if (currentQuizIndex < 10) showQuizQuestion(); else showResult(); }
+    function showResult() {
+      document.getElementById('quizArea').style.display = 'none';
+      document.getElementById('quizResult').style.display = 'block';
+      document.getElementById('resultScore').textContent = `${quizScore} / 10`;
+      document.getElementById('resultComment').textContent = quizScore === 10 ? "全对！太棒了！" : "继续努力，加油！";
+    }
+    function resetQuiz() { document.getElementById('quizSetup').style.display = 'block'; document.getElementById('quizArea').style.display = 'none'; document.getElementById('quizResult').style.display = 'none'; }
+
+    function renderWordList() {
+      const s = document.getElementById('searchInput').value.toLowerCase();
+      const f = document.getElementById('posFilter').value;
+      const c = document.getElementById('wordTableContent'); c.innerHTML = '';
+      
+      if (!currentWordList || currentWordList.length === 0) return;
+
+      currentWordList.filter(w => (w.word.toLowerCase().includes(s) || (w.kana && w.kana.toLowerCase().includes(s)) || (w.mean && w.mean.toLowerCase().includes(s))) && (f === 'all' || w.pos === f)).forEach(w => {
+        const st = wordStatus[w.word];
+        const dot = st ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${st === 'know' ? '#10b981' : '#f59e0b'};margin-right:6px;"></span>` : '';
+        const row = document.createElement('div'); row.className = 'word-row';
+        row.style = 'display: grid; grid-template-columns: 1fr 1fr 1fr 40px; padding: 16px; border-bottom: 1px solid #f1f5f9; align-items: center;';
+        row.innerHTML = `<div style="font-weight: 800; display:flex; align-items:center;">${dot}${w.word}</div><div style="color:var(--primary);font-size:14px;font-weight:600;">${w.kana}</div><div style="font-size:14px;">${w.mean} <span class="tag-pos">${w.pos}</span></div><div><button class="speak-btn" style="color:var(--primary);background:none;border:none;cursor:pointer;" onclick="speak('${w.kana.replace(TONE_REGEX, '')}')"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M17.95 5.05a9 9 0 010 13.9M12 6L8 10H4v4h4l4 4V6z"/></svg></button></div>`;
+        c.appendChild(row);
+      });
+    }
+
+    function speakCurrentWord() { 
+      const w = filteredStudyList[currentStudyIndex]; 
+      if (w) speak(w.kana.replace(TONE_REGEX, '')); 
+    }
+
+    function speakCurrentExample() { 
+      const w = filteredStudyList[currentStudyIndex]; 
+      if (w && w.exJp) speak(w.exJp); 
+    }
+
+    init();
+  </script>
+
+</body>
+</html>
